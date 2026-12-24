@@ -1,9 +1,9 @@
 """Original 150 BPM runway techno, synthesised from scratch and hit-pointed to the edit. No samples, no licence."""
-import sys,numpy as np
+import sys,os,numpy as np
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io import wavfile
 import motion as M
-SR=48000; N=int(SR*10); B=.4; S16=B/4; r=np.random.default_rng(7)
+BEATS=int(os.environ.get('BEATS',25)); SR=48000; N=int(SR*.4*BEATS); B=.4; S16=B/4; r=np.random.default_rng(7)
 bus={k:np.zeros((N+SR*4,2)) for k in('kick','low','mid','top','fx')}
 def t_(d): return np.arange(int(d*SR))/SR
 def flt(x,f,k='low',o=2): return sosfilt(butter(o,f,k,fs=SR,output='sos'),x,axis=0)
@@ -33,12 +33,12 @@ def shutter():
     return o*2
 def bell(f,d=1.2): t=t_(d); return sum(a*np.sin(2*np.pi*f*k*t)*np.exp(-t*q) for k,a,q in((1,1,4),(2.01,.5,6),(2.76,.45,8),(5.4,.25,13),(8.9,.12,20)))*.4
 def cut(n): return next(a for x,a,l in M.SHOTS if x==n)/M.FPS
-G,ST,CO,HE=cut('glow'),cut('star'),cut('couture'),cut('hero'); land=ST+.38; END=24*B
+G,ST,CO,HE=cut('glow'),cut('star'),cut('couture'),cut('hero'); land=ST+.38; END=(BEATS-1)*B
 K=kick(); root=[43.65,43.65,51.91,38.89]
-for b in range(25):
+for b in range(BEATS):
     t=b*B; drop=ST-.001<t<land-.02
     if not drop: put('kick',K,t,1 if b else 1.1)
-    if b==24: break
+    if b==BEATS-1: break
     if not drop:
         f=root[(b//4)%4]
         for q in(1,2,3): d=t_(.10); put('low',np.tanh(2.2*np.sin(2*np.pi*f*d)+.6*np.sin(4*np.pi*f*d))*np.minimum(1,d*300)*np.minimum(1,(.10-d)*90),t+q*S16,.52 if q!=2 else .66)
@@ -47,7 +47,7 @@ for b in range(25):
         if q!=2: put('top',hat(.022),t+q*S16,.15+.05*r.random(),(-1)**q*.4)
     if b%2==1 and not drop: put('mid',clap(),t,.62)
 pat=[1,0,0,1,0,0,1,0,0,1,0,0,1,0,1,0]; nt=[0,0,0,0,0,0,3,0,0,0,0,0,-2,0,5,0]
-for i in range(96):
+for i in range((BEATS-1)*4):
     t=i*S16
     if pat[i%16] and not(ST<=t<land): put('mid',stab(174.6*2**(nt[i%16]/12),.17,700+2600*(.5-.5*np.cos(i/96*np.pi*4))+(1500 if t>=CO else 0)),t,.23,.3*np.sin(i))
 for b in(0,2,4.3,6,7.5,9.5): put('fx',impact(),b*B-.0,.42 if b else .9)
@@ -60,9 +60,10 @@ put('fx',riser(.4,1500,14000),ST,.38)
 for f,g in((1046.5,.32),(1568,.22),(2093,.2)): put('fx',bell(f,1.6),land,g)
 put('fx',impact(),land,.7); put('fx',impact(),CO,.95); put('fx',impact(),HE,.95); put('fx',impact(),END,.8)
 put('mid',stab(174.6,.5,3200),HE,.32); put('fx',bell(1046.5,1.4),HE+.4,.16)
+if BEATS>25: put('fx',riser(.4,900,9000),25*B-.42,.3); put('fx',impact(),25*B,.9); put('fx',bell(1396.9,1.5),25*B,.2); put('fx',bell(1046.5,1.6),END,.24)
 # sidechain, room, master
 sc=np.ones(N+SR*4)
-for b in range(25):
+for b in range(BEATS):
     if not(ST-.001<b*B<land-.02): i=int(b*B*SR); q=t_(.30); sc[i:i+len(q)]=np.minimum(sc[i:i+len(q)],.12+.88*np.clip(q/.24,0,1)**1.4)
 ir=r.normal(size=(int(SR*.9),2))*np.exp(-t_(.9)*7)[:,None]; ir=flt(flt(ir,300,'high'),6500); ir/=np.sqrt((ir**2).sum(0))
 wet=fftconvolve(bus['mid']*.8+bus['fx']*.35+bus['top']*.2,ir,axes=0)[:N+SR*4]

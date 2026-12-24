@@ -6,6 +6,7 @@ from mathutils import Matrix,Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import motion as M
 HERE=os.path.dirname(os.path.abspath(__file__)); H=M.H
+VERT=bool(os.environ.get('VERT')); BRAND=bool(os.environ.get('BRAND'))   # 9:16 reel framing / BuyTech dressing
 rng=np.random.default_rng(12)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; col=sc.collection
@@ -245,15 +246,24 @@ def ribbon_loop(R,w,ang,til):
     for i in range(n-1): f.append((2*i,2*i+1,2*i+3,2*i+2))
     return v,f
 gifts=[]
+if BRAND:
+    silver,_=mat('gift white',Base_Color=(.86,.87,.86,1),Roughness=.32,Coat_Weight=.4,Coat_Roughness=.1); ribbon,_=mat('ribbon green',Base_Color=(.002,.215,.055,1),Roughness=.32,Specular_IOR_Level=.35)
+    logom,lb=mat('logo',Roughness=.4); nt=logom.node_tree; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(HERE+'/logo-crop.png'); nt.links.new(ti.outputs[0],lb.inputs['Base Color']); nt.links.new(ti.outputs[1],lb.inputs['Alpha'])
+def logo_decal(x,y,sx,sy,sz,rot):
+    w_=sx*.80; h_=w_*586/1641; z=(sz-.05)*.5; Y=-sy/2-.0025; me=mesh('logo',[(-w_/2,Y,z-h_/2),(w_/2,Y,z-h_/2),(w_/2,Y,z+h_/2),(-w_/2,Y,z+h_/2)],[(0,1,2,3)],[logom],None,False)
+    uv=me.uv_layers.new(); [setattr(uv.data[i],'uv',c_) for i,c_ in enumerate([(0,0),(1,0),(1,1),(0,1)])]; o=obj('logo',me); o.location=(x,y,0); o.rotation_euler[2]=rot; gifts.append(o)
 def gift(x,y,sx,sy,sz,rot):
     e=.004; rw=min(sx,sy)*.15; lid=.055
     parts=[(*cube(sx,sy,sz),0),(*cube(sx+.014,sy+.014,lid,(0,0,sz-lid+.006)),0),(*cube(rw,sy+.014+2*e,sz+.006+e),1),(*cube(sx+.014+2*e,rw,sz+.006+e),1)]
+    if BRAND and sx>.3: parts.pop(2); logo_decal(x,y,sx,sy,sz,rot)       # keep the front clean for the logo
     g=obj('gift',mesh('gift',*[q_ for q_ in join(parts)[:2]],[silver,ribbon],join(parts)[2],False)); b=g.modifiers.new('b','BEVEL'); b.width=.004; b.segments=3
     g.location=(x,y,0); g.rotation_euler[2]=rot; gifts.append(g)
     P=[(*ribbon_loop(min(sx,sy)*.42,rw*1.1,a+.3,t),0) for a,t in((0,.25),(math.pi,.25),(math.pi/2,.45),(-math.pi/2,.45),(.8,.75),(.8+math.pi,.75))]
     V,F,I=join(P); bw=obj('bow',mesh('bow',V,F,[ribbon],I)); s=bw.modifiers.new('t','SOLIDIFY'); s.thickness=.0018; ss_=bw.modifiers.new('u','SUBSURF'); ss_.render_levels=1
     bw.location=(x,y,sz+.012); bw.rotation_euler[2]=rot; gifts.append(bw)
-gift(.80,-.62,.40,.40,.34,.35); gift(-.70,-.66,.46,.36,.25,-.28); gift(-1.05,-.20,.34,.34,.46,.2); gift(.30,-.98,.28,.28,.19,-.5); gift(1.16,-.12,.32,.32,.52,-.15); gift(-.24,-1.03,.24,.24,.15,.6)
+if VERT:
+    gift(.62,-.80,.44,.36,.30,.22); gift(-.62,-.80,.48,.36,.27,-.20); gift(-.88,-.28,.34,.34,.50,.15); gift(.93,-.28,.34,.34,.56,-.12); gift(.05,-1.08,.27,.27,.18,-.4)
+else: gift(.80,-.62,.40,.40,.34,.35); gift(-.70,-.66,.46,.36,.25,-.28); gift(-1.05,-.20,.34,.34,.46,.2); gift(.30,-.98,.28,.28,.19,-.5); gift(1.16,-.12,.32,.32,.52,-.15); gift(-.24,-1.03,.24,.24,.15,.6)
 # ---------------------------------------------------------------- studio
 R0,HT,cr=7.5,7.5,2.6; pr=[(0,0),(1,0),(2,0),(3.2,0),(R0-cr,0)]+[(R0-cr+cr*math.sin(a),cr-cr*math.cos(a)) for a in np.linspace(.08,math.pi/2,22)]+[(R0,HT),(R0,16)]
 obj('cyc',mesh('cyc',*revolve(pr,160),[studio]))
@@ -270,18 +280,22 @@ for k,a in enumerate((.75,2.35,3.95,5.5)): area('wash%d'%k,(4.6*math.cos(a),4.6*
 fl=bpy.data.lights.new('flash','AREA'); fl.size=.45; flash=obj('flash',fl); flash.visible_camera=False
 # ---------------------------------------------------------------- camera + giant type behind the tree
 cd=bpy.data.cameras.new('cam'); cam=obj('cam',cd); sc.camera=cam; cd.sensor_width=36; cd.dof.use_dof=True; cd.dof.aperture_blades=9; cd.clip_start=.02
-font=bpy.data.fonts.load(HERE+'/fonts/InterTight-900.ttf')
+font=bpy.data.fonts.load(HERE+'/fonts/'+('Montserrat-900.ttf' if BRAND else 'InterTight-900.ttf'))
 def word(txt,track=.93):
     c=bpy.data.curves.new(txt,'FONT'); c.body=txt; c.font=font; c.size=1; c.space_character=track; c.align_x='LEFT'; o=obj(txt,c); o.data.materials.append(textm); bpy.context.view_layer.update()
     xs=[Vector(p).x for p in o.bound_box]; ys=[Vector(p).y for p in o.bound_box]; o['c']=((min(xs)+max(xs))/2,(min(ys)+max(ys))/2); o['w']=max(xs)-min(xs)
     for a in('visible_shadow','visible_diffuse','visible_glossy','visible_transmission'): setattr(o,a,False)
     return o
-T_icon,T_glow,T_chr=word('ICON.'),word('GLOW.'),word('CHRISTMAS')
+T_icon,T_glow,T_chr=word('ICON.'),word('GLOW.'),word('GREAT' if BRAND else 'CHRISTMAS')
 def place_text(o,camM,lens,D,nx,ny,frac):
-    W=36/lens*D; s=W*frac/o['w']; c=o['c']
-    o.matrix_world=camM@Matrix.Translation((nx*W/2-c[0]*s,ny*W*9/32-c[1]*s,-D))@Matrix.Scale(s,4)
+    W=36/lens*D*(9/16 if VERT else 1); s=W*frac/o['w']; c=o['c']
+    o.matrix_world=camM@Matrix.Translation((nx*W/2-c[0]*s,ny*W*(8/9 if VERT else 9/32)-c[1]*s,-D))@Matrix.Scale(s,4)
 def camM(c,t,roll):
     f=Vector(t)-Vector(c); return Matrix.Translation(Vector(c))@f.to_track_quat('-Z','Y').to_matrix().to_4x4()@Matrix.Rotation(roll,4,'Z')
+def reel_cam(n,u,c,t,l,r):
+    if n=='hero': return np.array([0,-5.1,1.25]),np.array([0,0,1.37]),38,0
+    f=dict(icon=1.,adjust=.55,runway=1.22,macro=.62,spin=1.22,glow=1.28,dance=1.28,star=1.,lean=.76,couture=1.36,paparazzi=[1.05,.8,1.12][int(np.clip(u/.2,0,2))])[n]
+    return c,t,l*f,r
 # ---------------------------------------------------------------- per-(sub)frame update
 def setM(o,B,p): o.matrix_world=Matrix(((B[0,0],B[0,1],B[0,2],p[0]),(B[1,0],B[1,1],B[1,2],p[1]),(B[2,0],B[2,1],B[2,2],p[2]),(0,0,0,1)))
 def rotv(ax,an):
@@ -325,6 +339,7 @@ def update(t):
     for li,pw in LG: li.energy=pw*(p['key'] if 'wash' not in li.name else .35+.65*p['key'])
     WD.node_tree.nodes['Background'].inputs[1].default_value=.22*p['key']
     c,tg,ln,roll,fs,foc=M.camera(n,u,dur)
+    if VERT: c,tg,ln,roll=reel_cam(n,u,c,tg,ln,roll)
     if n=='macro':
         k=HERO_O[0 if u<.3 else 1]; now=np.array(O_o[k].matrix_world.translation)-[0,0,.05]; off=c-tg; tg=tg-M.MACRO[0 if u<.3 else 1]+macro_anchor(k,.15 if u<.3 else .45); c=tg+off
     cM=camM(c,tg,roll); cam.matrix_world=cM; cd.lens=float(ln); cd.dof.aperture_fstop=fs
@@ -334,9 +349,9 @@ def update(t):
     fl.energy=250*p['flash']; flash.matrix_world=cM@Matrix.Translation((.25,.3,.1))
     T_icon.hide_render=n!='icon'; T_glow.hide_render=n!='glow'; T_chr.hide_render=n!='couture'
     if n=='icon':
-        c2,t2,l2,r2,_,_=M.camera(n,dur,dur); place_text(T_icon,camM(c2,t2,r2),l2,4.4,0,.30,.93)
-    if n=='glow': place_text(T_glow,cM,ln,6.0,0,.42,.93)
-    if n=='couture': place_text(T_chr,cM,ln,6.0,0,.40,.95)
+        c2,t2,l2,r2,_,_=M.camera(n,dur,dur); c2,t2,l2,r2=reel_cam(n,dur,c2,t2,l2,r2) if VERT else (c2,t2,l2,r2); place_text(T_icon,camM(c2,t2,r2),l2,4.4,0,.44 if VERT else .30,.92)
+    if n=='glow': place_text(T_glow,cM,ln,6.0,0,.50 if VERT else .42,.92)
+    if n=='couture': place_text(T_chr,cM,ln,6.0,0,.52 if VERT else .40,.92)
 rest=np.array([tip[i]*1.17+[0,0,lz[i]-.10] for i in o_l]); big=np.array([k==0 for k in o_k])
 HERO_O=[int(np.argmin(np.linalg.norm(rest-m,axis=1)+(~big)*9)) for m in M.MACRO]
 def macro_anchor(k,u):
@@ -347,7 +362,7 @@ bpy.app.handlers.frame_change_pre.append(handler)
 out,W,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); os.makedirs(out,exist_ok=True)
 r=sc.render; r.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=float(os.environ.get('AT',.08)); c.adaptive_min_samples=4; c.denoising_prefilter='FAST'; c.light_sampling_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
 c.max_bounces=int(os.environ.get('MB',3)); c.diffuse_bounces=int(os.environ.get('DB',1)); c.glossy_bounces=4; c.transmission_bounces=0; c.sample_clamp_indirect=4; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True
-r.resolution_x=W; r.resolution_y=W*9//16; r.resolution_percentage=100; r.fps=M.FPS; r.use_persistent_data=True
+r.resolution_x=W; r.resolution_y=W*16//9 if VERT else W*9//16; r.resolution_percentage=100; r.fps=M.FPS; r.use_persistent_data=True
 r.use_motion_blur=os.environ.get('NOBLUR') is None; r.motion_blur_shutter=.5; r.motion_blur_position='CENTER'
 r.image_settings.media_type='IMAGE' if hasattr(r.image_settings,'media_type') else None
 r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_mode='RGB'; r.image_settings.color_depth='16'; r.image_settings.exr_codec='ZIP'
@@ -360,4 +375,6 @@ for a in sys.argv[4:]:
 for f in fr:
     fp=f'{out}/{f:04d}.exr'
     if os.path.exists(fp): continue
-    t0=time.time(); CUR['f']=f; sc.frame_set(f); r.filepath=f'{out}/_tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(f'{out}/_tmp.exr',fp); print('FRAME',f,round(time.time()-t0,1),flush=True)
+    t0=time.time(); CUR['f']=f; sc.frame_set(f); r.filepath=f'{out}/_tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(f'{out}/_tmp.exr',fp)
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    import json; q_=[wv(sc,cam,glasses.matrix_world@v.co) for v in glasses.data.vertices if v.co.y<.06]; json.dump([min(a.x for a in q_),1-max(a.y for a in q_),max(a.x for a in q_),1-min(a.y for a in q_)],open(fp[:-3]+'json','w')); print('FRAME',f,round(time.time()-t0,1),flush=True)
