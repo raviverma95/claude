@@ -6,3 +6,4 @@ build/
 assets/music/
 public/audio/music.mp3
 public/supercheap/audio/music.mp3
+__pycache__/
