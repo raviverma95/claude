@@ -79,7 +79,7 @@ def shot_both(t):
     y=scrim(y); return put(y,'no',txt(('NOT JUST AN OFFER.',320,86,WH,900,-.03)),ss(21.3,21.8,t),18*(1-out(21.3,22.1,t)))
 def mark(l,w,cx,cy,col):
     g=Image.open(HERE+'/wowffer-logo.png'); a=g.getchannel('A').resize((w*2,int(w*2*g.height/g.width)),Image.LANCZOS); l.im.paste(Image.new('RGBA',a.size,(*col,255)),(int(cx*2-a.width/2),int(cy*2-a.height/2)),a)
-def wowmark(l): l.text('IT’S A',W/2,232,88,WH,900,tr=-.02); mark(l,860,W/2,385,WH)
+def wowmark(l): l.text('IT’S A',W/2,212,84,WH,900,tr=-.02); mark(l,840,W/2,350,WH)
 def shot_wow(t):
     u=t-HIT; y=cam(A['hero'],1.10-.07*out(0,1.0,u)+.02*u,.5,.6); sh=16*np.exp(-u*6)*np.sin(u*55); l,sd=title('wow',wowmark); z=1+.75*np.exp(-u*11); M=np.float32([[z,0,W/2*(1-z)+sh],[0,z,380*(1-z)+sh*.6]]); l=cv2.warpAffine(l,M,(W,H)); sd=cv2.warpAffine(sd,M,(W,H))[...,None]; y=over(y*(1-.45*sd),l)
     C=np.zeros((H,W,4),np.float32); COL=[(1,1,1),(.03,.03,.03),(.45,.86,1.)]
@@ -94,7 +94,7 @@ def endcard(t):
     y=put(y,'lg',logo,key(1),24*(1-key(1)),0); y=put(y,'e1',txt(('More than just offers.',718,68,BLACK,800,-.025)),key(7),24*(1-key(7)),0)
     k=key(12); y=stand(y,'duo-open',372,1058+24*(1-k),.40,k,(t-26.6)/1.3); y=stand(y,'pro-pair',760,1066+24*(1-k),.30,k,(t-26.9)/1.3)
     def btn(l): l.d.rounded_rectangle([540,(1190-58)*2,1620,(1190+58)*2],116,fill=(*BLACK,255)); l.text('Shop iPhone',W/2-34,1206,46,WH,800,tr=-.01); l.line([(706,1190),(752,1190)],(255,)*4,5); l.line([(735,1174),(752,1190),(735,1206)],(255,)*4,5)
-    y=put(y,'bt',btn,key(20),24*(1-key(20)),0); y=put(y,'ur',txt(('wowffer.com',1335,58,BLACK,800,-.01)),key(26),24*(1-key(26)),0); y=put(y,'fd',txt(('Same Day Express Delivery available in UAE',1408,32,(70,72,74),600,0),('12 Months Warranty',1454,32,(70,72,74),600,0)),key(30),0,0)
+    y=put(y,'bt',btn,key(20),24*(1-key(20)),0); y=put(y,'ur',txt(('wowffer.com',1335,58,BLACK,800,-.01)),key(26),24*(1-key(26)),0); return put(y,'fd',txt(('Same Day Express Delivery available in UAE',1408,32,(70,72,74),600,0),('12 Months Warranty',1454,32,(70,72,74),600,0)),key(30),0,0)
 SEQ=[(0,shot_star),(4.2,shot_lens),(7.7,shot_duo),(13.9,shot_pro),(20.9,shot_both),(HIT,shot_wow),(END,endcard)]; XF={4.2:.5,7.7:.36,13.9:.45,20.9:.4,END:.24}
 def frame(f):
     t=f/FPS; k=max(i for i,(a,_) in enumerate(SEQ) if a<=t+1e-6); y=SEQ[k][1](t); a=SEQ[k][0]; x=XF.get(a,0)

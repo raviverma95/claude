@@ -102,3 +102,12 @@ python couture/scene.py rs 720 14 19 29 43 51 59 63 81 89 113 120 127 142 147 15
 LIGHTS_OFF=1 python couture/scene.py rsd 720 14 113
 python couture/reel.py rs rsd reel.wav out.mp4
 ```
+
+## Wowffer iPhone reel (9:16, 30 s)
+
+`renders/couture/wowffer-iphone-reel-9x16.mp4`: slow, voice-led film with iPhone Duo and iPhone 18 Pro. Wowffer branding only, no prices.
+
+- Stills: `couture/scene.py` with `VERT=1 NOBLUR=1 NOTEXT=1 BRAND=wowffer` (frame 235 for the hero; `CAM=podA`, `CAM=podB` for the product stage, `CAM=lens` for the sunglasses; frame 200 with and without `LIGHTS_OFF=1`).
+- Sound: `python couture/wowffer_audio.py VO.mp3 VO.json OUT.wav` places the ElevenLabs lines on their cues over an original score that ducks under the voice.
+- Edit: `python couture/wowffer.py STILLS_ROOT AUDIO.wav OUT.mp4` (add frame numbers to get PNG proofs in OUT instead).
+- `couture/products/` holds the product cut-outs, `couture/wowffer-logo.png` the logo from wowffer.com.
