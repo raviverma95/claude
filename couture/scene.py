@@ -291,7 +291,7 @@ tanv=np.stack([np.sin(az),-np.cos(az),0*az],-1); zup=np.tile([0,0,1.],(len(az),1
 def setverts(o,v): o.data.vertices.foreach_set('co',np.asarray(v,dtype=np.float32).ravel()); o.data.update()
 CUR={'f':0}
 def update(t):
-    n,a,l=M.shot_of(CUR['f']); u=(t-a)/M.FPS; dur=l/M.FPS; p=M.pose(n,u); q,pend=phys.at(n,dur,u)
+    n,a,l=M.shot_of(CUR['f']); u=(t-a)/M.FPS; dur=l/M.FPS; p=M.pose(n,u); p['light']*=0 if os.environ.get('LIGHTS_OFF') else 1; q,pend=phys.at(n,dur,u)
     C,R=M.spine(p,lz/H); Rl=R@rotv(zup,q[1])@rotv(tanv,q[0])
     for o,b,x in zip(O_l,Rl,C): setM(o,b,x)
     an=C[o_l]+np.einsum('nij,nj->ni',Rl[o_l],tip[o_l]*1.17)
