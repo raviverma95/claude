@@ -278,6 +278,16 @@ area('rimL',(-3.2,2.3,2.4),(0,0,1.4),.5,3.0,300,(1,.97,.95)); area('rimR',(3.2,2
 area('top',(0,-.4,5.6),(0,0,0),3.0,3.0,260,(1,.95,.93))
 for k,a in enumerate((.75,2.35,3.95,5.5)): area('wash%d'%k,(4.6*math.cos(a),4.6*math.sin(a),5.8),(7.3*math.cos(a),7.3*math.sin(a),2.0),3,1.4,85,(1,.8,.8))
 fl=bpy.data.lights.new('flash','AREA'); fl.size=.45; flash=obj('flash',fl); flash.visible_camera=False
+CAM=os.environ.get('CAM','')                       # extra set-ups: podA / podB product stage, lens = phone mirrored in the sunglasses
+if CAM.startswith('pod'):
+    pm,_=mat('podium',Base_Color=(.80,.82,.80,1),Roughness=.16,Coat_Weight=.6,Coat_Roughness=.04); pg,_=mat('podium green',Base_Color=(.002,.215,.055,1),Roughness=.25)
+    for q_,z0,h_,m_ in((.86,0,.12,pm),(.70,.12,.13,pm),(.705,.128,.014,pg)): o=obj('pod',mesh('pod',*revolve([(0,z0),(q_-.008,z0),(q_,z0+.008),(q_,z0+h_-.008),(q_-.008,z0+h_),(0,z0+h_)],128),[m_])); o.location=(0,-2.3,0)
+if CAM=='lens-mirror':
+    rm=bpy.data.materials.new('mirror'); rm.use_nodes=True; nt=rm.node_tree; nt.nodes.clear(); ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(HERE+'/products/pro-pair.png'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value=34; tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader'); ou=nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(ti.outputs[0],em.inputs[0]); nt.links.new(ti.outputs[1],mx.inputs[0]); nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(em.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],ou.inputs[0]); rm.cycles.emission_sampling='NONE'
+    for sx in(-1,1):
+        me=mesh('mirror',[(-.5,0,-.6),(.5,0,-.6),(.5,0,.6),(-.5,0,.6)],[(0,1,2,3)],[rm],None,False); uv=me.uv_layers.new(); [setattr(uv.data[i],'uv',c_) for i,c_ in enumerate([(1,0),(0,0),(0,1),(1,1)])]
+        o=obj('mirror',me); o.visible_camera=False; o.visible_diffuse=False; o.visible_shadow=False; o.location=(.15+sx*.70,-2.05,1.545); o.scale=(.80,1,.32)
 # ---------------------------------------------------------------- camera + giant type behind the tree
 cd=bpy.data.cameras.new('cam'); cam=obj('cam',cd); sc.camera=cam; cd.sensor_width=36; cd.dof.use_dof=True; cd.dof.aperture_blades=9; cd.clip_start=.02
 font=bpy.data.fonts.load(HERE+'/fonts/'+('Montserrat-900.ttf' if BRAND else 'InterTight-900.ttf'))
@@ -293,6 +303,9 @@ def place_text(o,camM,lens,D,nx,ny,frac):
 def camM(c,t,roll):
     f=Vector(t)-Vector(c); return Matrix.Translation(Vector(c))@f.to_track_quat('-Z','Y').to_matrix().to_4x4()@Matrix.Rotation(roll,4,'Z')
 def reel_cam(n,u,c,t,l,r):
+    if CAM=='podA': return np.array([.35,-5.5,.95]),np.array([.12,-2.3,.84]),50,0
+    if CAM=='podB': return np.array([-.75,-5.4,.62]),np.array([-.06,-2.3,.86]),50,0
+    if CAM=='lens': return np.array([.03,-2.1,1.56]),np.array([.03,-.35,1.585]),43,0
     if n=='hero': return np.array([0,-5.1,1.25]),np.array([0,0,1.37]),38,0
     f=dict(icon=1.,adjust=.55,runway=1.22,macro=.62,spin=1.22,glow=1.28,dance=1.28,star=1.,lean=.76,couture=1.36,paparazzi=[1.05,.8,1.12][int(np.clip(u/.2,0,2))])[n]
     return c,t,l*f,r
@@ -336,6 +349,7 @@ def update(t):
         C1,R1=M.spine(p,np.array([1.])); up=(1-p['star'])*.62; G=Matrix(R1[0].tolist()).to_4x4(); G.translation=Vector(C1[0]+R1[0]@np.array([0,0,.115+up]))
         star.matrix_world=G@Matrix.Rotation((1-p['star'])*5.5,4,'Z')
     for g in gifts: g.hide_render=not p['gifts']
+    p['key']*=float(os.environ.get('KEY',1))
     for li,pw in LG: li.energy=pw*(p['key'] if 'wash' not in li.name else .35+.65*p['key'])
     WD.node_tree.nodes['Background'].inputs[1].default_value=.22*p['key']
     c,tg,ln,roll,fs,foc=M.camera(n,u,dur)
@@ -347,7 +361,8 @@ def update(t):
     cd.dof.focus_distance=float(max(.2,((gl-c)@fwd) if foc is None else (now-c)@fwd-.035)); 
     if n=='star': cd.dof.focus_distance=float((np.array(star.matrix_world.translation)-c)@fwd)
     fl.energy=250*p['flash']; flash.matrix_world=cM@Matrix.Translation((.25,.3,.1))
-    T_icon.hide_render=n!='icon'; T_glow.hide_render=n!='glow'; T_chr.hide_render=n!='couture'
+    if CAM.startswith('pod'): cd.dof.focus_distance=3.0; cd.dof.aperture_fstop=.9
+    NT=bool(os.environ.get('NOTEXT')); T_icon.hide_render=NT or n!='icon'; T_glow.hide_render=NT or n!='glow'; T_chr.hide_render=NT or n!='couture'
     if n=='icon':
         c2,t2,l2,r2,_,_=M.camera(n,dur,dur); c2,t2,l2,r2=reel_cam(n,dur,c2,t2,l2,r2) if VERT else (c2,t2,l2,r2); place_text(T_icon,camM(c2,t2,r2),l2,4.4,0,.44 if VERT else .30,.92)
     if n=='glow': place_text(T_glow,cM,ln,6.0,0,.50 if VERT else .42,.92)
