@@ -6,7 +6,7 @@ from mathutils import Matrix,Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import motion as M
 HERE=os.path.dirname(os.path.abspath(__file__)); H=M.H
-VERT=bool(os.environ.get('VERT')); BRAND=bool(os.environ.get('BRAND'))   # 9:16 reel framing / BuyTech dressing
+VERT=bool(os.environ.get('VERT')); BRAND=os.environ.get('BRAND',''); WOW=BRAND=='wowffer'   # 9:16 reel framing / BuyTech dressing
 rng=np.random.default_rng(12)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; col=sc.collection
@@ -247,10 +247,10 @@ def ribbon_loop(R,w,ang,til):
     return v,f
 gifts=[]
 if BRAND:
-    silver,_=mat('gift white',Base_Color=(.86,.87,.86,1),Roughness=.32,Coat_Weight=.4,Coat_Roughness=.1); ribbon,_=mat('ribbon green',Base_Color=(.002,.215,.055,1),Roughness=.32,Specular_IOR_Level=.35)
-    logom,lb=mat('logo',Roughness=.4); nt=logom.node_tree; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(HERE+'/logo-crop.png'); nt.links.new(ti.outputs[0],lb.inputs['Base Color']); nt.links.new(ti.outputs[1],lb.inputs['Alpha'])
+    silver,_=mat('gift white',Base_Color=(.86,.87,.86,1),Roughness=.32,Coat_Weight=.4,Coat_Roughness=.1); ribbon,_=mat('ribbon green',Base_Color=(.006,.006,.007,1) if WOW else (.002,.215,.055,1),Roughness=.32,Specular_IOR_Level=.35)
+    logom,lb=mat('logo',Roughness=.4); nt=logom.node_tree; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(HERE+('/wowffer-logo.png' if WOW else '/logo-crop.png')); nt.links.new(ti.outputs[0],lb.inputs['Base Color']); nt.links.new(ti.outputs[1],lb.inputs['Alpha'])
 def logo_decal(x,y,sx,sy,sz,rot):
-    w_=sx*.80; h_=w_*586/1641; z=(sz-.05)*.5; Y=-sy/2-.0025; me=mesh('logo',[(-w_/2,Y,z-h_/2),(w_/2,Y,z-h_/2),(w_/2,Y,z+h_/2),(-w_/2,Y,z+h_/2)],[(0,1,2,3)],[logom],None,False)
+    w_=sx*.80; h_=w_*ti.image.size[1]/ti.image.size[0]; z=(sz-.05)*.5; Y=-sy/2-.0025; me=mesh('logo',[(-w_/2,Y,z-h_/2),(w_/2,Y,z-h_/2),(w_/2,Y,z+h_/2),(-w_/2,Y,z+h_/2)],[(0,1,2,3)],[logom],None,False)
     uv=me.uv_layers.new(); [setattr(uv.data[i],'uv',c_) for i,c_ in enumerate([(0,0),(1,0),(1,1),(0,1)])]; o=obj('logo',me); o.location=(x,y,0); o.rotation_euler[2]=rot; gifts.append(o)
 def gift(x,y,sx,sy,sz,rot):
     e=.004; rw=min(sx,sy)*.15; lid=.055
@@ -280,7 +280,7 @@ for k,a in enumerate((.75,2.35,3.95,5.5)): area('wash%d'%k,(4.6*math.cos(a),4.6*
 fl=bpy.data.lights.new('flash','AREA'); fl.size=.45; flash=obj('flash',fl); flash.visible_camera=False
 CAM=os.environ.get('CAM','')                       # extra set-ups: podA / podB product stage, lens = phone mirrored in the sunglasses
 if CAM.startswith('pod'):
-    pm,_=mat('podium',Base_Color=(.80,.82,.80,1),Roughness=.16,Coat_Weight=.6,Coat_Roughness=.04); pg,_=mat('podium green',Base_Color=(.002,.215,.055,1),Roughness=.25)
+    pm,_=mat('podium',Base_Color=(.80,.82,.80,1),Roughness=.16,Coat_Weight=.6,Coat_Roughness=.04); pg,_=mat('podium green',Base_Color=(.006,.006,.007,1) if WOW else (.002,.215,.055,1),Roughness=.25)
     for q_,z0,h_,m_ in((.86,0,.12,pm),(.70,.12,.13,pm),(.705,.128,.014,pg)): o=obj('pod',mesh('pod',*revolve([(0,z0),(q_-.008,z0),(q_,z0+.008),(q_,z0+h_-.008),(q_-.008,z0+h_),(0,z0+h_)],128),[m_])); o.location=(0,-2.3,0)
 if CAM=='lens-mirror':
     rm=bpy.data.materials.new('mirror'); rm.use_nodes=True; nt=rm.node_tree; nt.nodes.clear(); ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(HERE+'/products/pro-pair.png'); em=nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value=34; tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader'); ou=nt.nodes.new('ShaderNodeOutputMaterial')
