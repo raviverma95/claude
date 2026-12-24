@@ -90,3 +90,15 @@ python couture/scene.py st 1280 14 19 29 43 51 59 63 81 89 113 120 127 142 147 1
 LIGHTS_OFF=1 python couture/scene.py dark 1280 14 113
 python couture/photoshoot.py st dark music.wav out.mp4
 ```
+
+## BuyTech reel: "Great shots, minus the big price tag" (9:16, 12 s)
+
+`renders/couture/buytech-great-shots-reel-9x16.mp4`. The same tree seen through a camera viewfinder, with BuyTech green, Montserrat, logo gift boxes and an end card (`couture/reel.py`).
+
+```bash
+BEATS=30 python couture/music.py reel.wav
+export NOBLUR=1 VERT=1 BRAND=1
+python couture/scene.py rs 720 14 19 29 43 51 59 63 81 89 113 120 127 142 147 152 165 178 200 235
+LIGHTS_OFF=1 python couture/scene.py rsd 720 14 113
+python couture/reel.py rs rsd reel.wav out.mp4
+```
