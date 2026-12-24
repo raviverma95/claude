@@ -72,3 +72,21 @@ The 16:9 version uses the same scenes; each scene reads the format (`src/superch
 - Captions: `public/supercheap/captions.json`, one stressed word per phrase in `*stars*`; the video and the .srt both read it.
 - Facts to confirm with the client: `src/supercheap/data.ts` (the calculator price is a placeholder until confirmed).
 - Music is the same Pixabay track as the BuyTech video, cut so the upbeat section starts on the logo snap; `music.mp3` is kept out of git (licence).
+
+---
+
+# Christmas Couture
+
+10 s, 16:9 ad starring a fir tree in black sunglasses. Everything is original: Blender Cycles scene, synthesised 150 BPM techno, Inter Tight (OFL).
+
+- `renders/couture/christmas-couture-photoshoot-16x9-1080p.mp4`: photo-shoot cut, made from 19 renders
+- `couture/`: `motion.py` (shots, poses, cameras, physics), `scene.py` (render), `grade.py` (grade and titles), `music.py`, `photoshoot.py` (stills edit), `finish.py` (fully animated edit, not rendered yet)
+
+```bash
+pip install bpy numpy scipy pillow opencv-python-headless OpenEXR   # Python 3.13
+python couture/music.py music.wav
+export NOBLUR=1
+python couture/scene.py st 1280 14 19 29 43 51 59 63 81 89 113 120 127 142 147 152 165 178 200 235
+LIGHTS_OFF=1 python couture/scene.py dark 1280 14 113
+python couture/photoshoot.py st dark music.wav out.mp4
+```
